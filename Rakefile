@@ -1,5 +1,24 @@
-task :default do
-  sh "go fmt && go build"
+task :default => [:fmt, :build]
+
+task :fmt do
+  sh "go fmt"
+end
+
+task :build do
+  sh "go build -o bin/h"
+end
+
+namespace :build do
+  desc "build for linux"
+  task :linux do
+    sh "GOOS=linux GOARCH=amd64 go build -o bin/h-linux-amd64"
+    sh "GOOS=linux GOARCH=arm64 go build -o bin/h-linux-arm64"
+  end
+
+  desc "build for windows"
+  task :windows do
+    sh "GOOS=windows GOARCH=amd64 go build -o bin/h.exe"
+  end
 end
 
 namespace :braile do
