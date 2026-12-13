@@ -51,6 +51,7 @@ var (
 	g_debug         bool = false
 	reader          Reader
 	fileSize        int64
+	g_testPattern   string
 	base            int64 = 0
 	baseMult        int64 = 1
 	offset          int64
@@ -632,6 +633,10 @@ func main() {
 		fileSize = fileInfo.Size()
 	}
 
+	if g_testPattern != "" {
+		runSearchTest()
+	}
+
 	if g_debug {
 		fmt.Println("[d] size:", fileSize)
 		fmt.Println("[d] isBlockDevice:", isBlockDevice(fname))
@@ -669,4 +674,56 @@ func main() {
 
 	draw()
 	handleEvents()
+}
+
+// runSearchTest is a headless self-test: build the sparse map, search the
+// whole file for the pattern, verify the reported match, and exit.
+// Pattern is hex (hex digits and spaces) or raw text.
+func runSearchTest() {
+	pat := []byte(g_testPattern)
+	if isHexString(g_testPattern) {
+		pat = fromHex(g_testPattern)
+	}
+	g_searchPattern = pat
+
+	buildSparseMap() // synchronous; falls back to FIEMAP where SEEK_HOLE is unsupported
+	fmt.Printf("test: size=%d holes=%d mapReady=%v\n", fileSize, len(sparseMap), mapReady)
+
+	offset = 0
+	found := int64(-1)
+	t0 := time.Now()
+	for i := 0; i < 1000000 && offset < fileSize; i++ {
+		if !searchNext() {
+			break
+		}
+		found = offset
+	}
+	dt := time.Since(t0)
+
+	if found < 0 {
+		fmt.Printf("test: no match (elapsed %v)\n", dt)
+		os.Exit(1)
+	}
+
+	buf := make([]byte, len(pat))
+	n, _ := reader.ReadAt(buf, found)
+	ok := n == len(pat) && bytes.Equal(buf, pat)
+	fmt.Printf("test: match at %x verified=%v (elapsed %v)\n", found, ok, dt)
+	os.Exit(0)
+}
+
+// isHexString reports whether s is a hex byte pattern (hex digits and spaces).
+func isHexString(s string) bool {
+	if s == "" {
+		return false
+	}
+	for _, r := range s {
+		if r == ' ' {
+			continue
+		}
+		if !((r >= '0' && r <= '9') || (r >= 'a' && r <= 'f') || (r >= 'A' && r <= 'F')) {
+			return false
+		}
+	}
+	return true
 }

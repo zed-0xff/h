@@ -20,6 +20,9 @@ func resetProgress() {
 }
 
 func updateProgress(pos int64) {
+	if screen == nil {
+		return
+	}
 	if time.Since(lastProgressTime) < progressInterval {
 		return
 	}

@@ -246,7 +246,9 @@ func ask(prompt, curValue, allowedChars string, firstKey bool, termKeys ...tcell
 }
 
 func beep() {
-	screen.Beep()
+	if screen != nil {
+		screen.Beep()
+	}
 }
 
 func askString(prompt, curValue string) string {
@@ -313,6 +315,9 @@ func askHexInt(prompt string, curValue int64) int64 {
 }
 
 func checkInterrupt() bool {
+	if screen == nil {
+		return false
+	}
 	if screen.HasPendingEvent() {
 		ev := screen.PollEvent()
 		switch ev := ev.(type) {

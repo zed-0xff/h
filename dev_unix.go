@@ -51,6 +51,10 @@ func buildSparseMap() {
 	for pos := int64(0); pos < fileSize; {
 		nextHole := findHole(fd, pos)
 		if nextHole == -1 {
+			// SEEK_HOLE unsupported (e.g. CIFS): try the FIEMAP fallback once
+			if buildSparseMapFiemap() {
+				return
+			}
 			break
 		}
 		nextData := findData(fd, nextHole)

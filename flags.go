@@ -9,6 +9,7 @@ import (
 
 func processFlags() {
 	pflag.BoolVarP(&g_debug, "debug", "", false, "debug")
+	pflag.StringVar(&g_testPattern, "test", "", "headless search test for <pattern> (hex or text)")
 	// pflag.MarkHidden("debug")
 
 	pflag.Int64Var(&pageSize, "page-size", 0, "custom page size for pgup/pgdn (default: auto)")
